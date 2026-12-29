@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>مسابقة المدرسة القرآنية حمزة الكوفي</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=Cairo:wght@400;700&display=swap');
+:root{color-scheme:light;--bg:#e8f1ec;--card:#fff;--ink:#0f3d3a;--gold:#e0a526}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0c2523;--card:#15403b;--ink:#eef6f1}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.7 Cairo,Tahoma,sans-serif}
+main{max-width:900px;margin:auto;padding:16px;text-align:center}
+h1,h2{font-family:Amiri,"Traditional Arabic",serif;line-height:1.5;margin:12px 0}
+button,input,select,textarea{font:inherit;border-radius:10px;border:2px solid var(--ink);padding:8px 14px;background:var(--card);color:var(--ink)}
+button{cursor:pointer}button:focus-visible{outline:4px solid var(--gold)}
+.go{background:var(--gold);border-color:var(--gold);color:#102e2b;font-weight:700}
+.row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:12px 0}
+.q{background:var(--card);border-radius:16px;border-bottom:6px solid var(--gold);padding:24px 16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-top:16px}
+.a{color:#fff;border:0;min-height:80px;font-size:1.3rem;font-weight:700}
+.a0{background:#0e7c66}.a1{background:#9a3b5c}.a2{background:#2f5597}.a3{background:#8a5a12}
+.dim{opacity:.25}
+.star{width:74px;height:74px;margin:8px auto;display:grid;place-items:center;background:var(--gold);color:#102e2b;font-weight:700;clip-path:polygon(50% 0,65% 15%,85% 15%,85% 35%,100% 50%,85% 65%,85% 85%,65% 85%,50% 100%,35% 85%,15% 85%,15% 65%,0 50%,15% 35%,15% 15%,35% 15%)}
+textarea{width:100%;min-height:260px}
+body{color:#2b1055;background:linear-gradient(160deg,#ffd6e8,#d9e4ff 50%,#c9f7e4) fixed}
+:root{color-scheme:light;--card:#fff;--ink:#2b1055;--gold:#ffc629}
+h1{background:linear-gradient(90deg,#6a1fd0,#d6217f);color:#fff;border-radius:16px;padding:10px}
+.a0{background:#d91e48}.a1{background:#1368ce}.a2{background:#9a6200}.a3{background:#1f7a12}
+.go{color:#2b1055}
+#snd{position:fixed;bottom:12px;left:12px}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<button id="snd">🔊 الصوت</button>
+<script>
+const DEF=`ما السورة التي ذُكرت فيها «بدر» باسمها؟|آل عمران|البقرة|النساء|التوبة
+كم عدد سور القرآن الكريم؟|114|110|120|116
+ما أطول سورة في القرآن؟|البقرة|آل عمران|النساء|الأعراف
+ما السورة التي لا تبدأ بالبسملة؟|التوبة|الأنفال|يونس|النمل
+ما السورة التي وردت فيها البسملة مرتين؟|النمل|النحل|هود|الروم
+ما أقصر سورة في القرآن؟|الكوثر|الإخلاص|العصر|النصر
+كم عدد أجزاء القرآن الكريم؟|30|60|20|40
+ما أول سورة نزل منها الوحي؟|العلق|الفاتحة|المدثر|القلم
+من راويا الإمام حمزة الكوفي؟|خلف وخلاد|حفص وشعبة|قالون وورش|البزي وقنبل`;
+let ac,mute=false;
+function play(notes,len=.15){
+ if(mute)return;
+ try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume();
+ notes.forEach((f,k)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+k*len;
+ o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.25,t);g.gain.exponentialRampToValueAtTime(.001,t+len);
+ o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+len)})}catch(e){}
+}
+document.getElementById('snd').onclick=e=>{mute=!mute;e.target.textContent=mute?'🔇 صامت':'🔊 الصوت'};
+const app=document.getElementById('app');
+let text=DEF;try{text=localStorage.getItem('qz')||DEF}catch(e){}
+let qs,i,teams,turn,timer,secs=20;
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const mix=a=>{for(let k=a.length-1;k>0;k--){const j=Math.random()*(k+1)|0;[a[k],a[j]]=[a[j],a[k]]}return a};
+const parse=t=>t.split('\n').map(l=>l.split('|').map(s=>s.trim())).filter(p=>p.length==5&&p.every(Boolean));
+const head='<h1>المدرسة القرآنية حمزة الكوفي</h1>';
+function home(){
+ clearInterval(timer);
+ app.innerHTML=head+`<div class="q"><h2>المسابقة القرآنية</h2><p>${parse(text).length} سؤالاً</p>
+ <div class="row"><label>عدد الفرق <select id="n"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></label>
+ <label>الوقت <select id="s"><option value="10">10 ثوان</option><option value="20" selected>20 ثانية</option><option value="30">30 ثانية</option><option value="60">60 ثانية</option></select></label></div>
+ <div class="row"><button class="go" onclick="start()">ابدأ المسابقة</button><button onclick="edit()">تعديل الأسئلة</button></div></div>`;
+}
+function start(){
+ secs=+document.getElementById('s').value;
+ teams=Array.from({length:+document.getElementById('n').value},(_,k)=>({name:'الفريق '+(k+1),pts:0}));
+ qs=mix(parse(text));i=0;turn=0;play([392,523,659]);ask();
+}
+const board=()=>'<div class="row">'+teams.map(t=>`<span>${t.name}: <b>${t.pts}</b></span>`).join(' ')+'</div>';
+function ask(){
+ const [q,right,...wrong]=qs[i];const opts=mix([right,...wrong]);let left=secs;
+ app.innerHTML=head+board()+`<p>السؤال ${i+1} من ${qs.length}، دور <b>${teams[turn].name}</b></p><div class="q"><h2>${esc(q)}</h2></div><div class="star" id="t">${left}</div>
+ <div class="grid">${opts.map((o,k)=>`<button class="a a${k}">${esc(o)}</button>`).join('')}</div><div class="row" id="after"></div>`;
+ const btns=[...app.querySelectorAll('.a')];
+ const end=pick=>{
+  clearInterval(timer);
+  btns.forEach((b,k)=>{b.disabled=true;if(opts[k]!==right)b.classList.add('dim')});
+  const ok=pick!==null&&opts[pick]===right;
+  play(ok?[523,659,784,1047]:[300,220,150]);
+  if(ok)teams[turn].pts+=500+Math.round(500*left/secs);
+  document.getElementById('after').innerHTML=`<h2>${ok?'أحسنت، إجابة صحيحة':'الإجابة الصحيحة: '+esc(right)}</h2><button class="go" id="nx">${i+1<qs.length?'السؤال التالي':'عرض النتائج'}</button>`;
+  document.getElementById('nx').onclick=()=>{i++;turn=(turn+1)%teams.length;i<qs.length?ask():finish()};
+ };
+ btns.forEach((b,k)=>b.onclick=()=>end(k));
+ timer=setInterval(()=>{left--;document.getElementById('t').textContent=left;if(left<=0)end(null);else play([left<=5?880:440],.08)},1000);
+}
+function finish(){
+ play([523,523,523,659,784,659,784,1047],.18);
+ app.innerHTML=head+'<div class="q"><h2>النتائج</h2>'+[...teams].sort((a,b)=>b.pts-a.pts).map(t=>`<h2>${t.name}: ${t.pts}</h2>`).join('')+'<button class="go" onclick="home()">مسابقة جديدة</button></div>';
+}
+function edit(){
+ app.innerHTML=head+`<p>سؤال في كل سطر:<br>السؤال | الإجابة الصحيحة | خطأ | خطأ | خطأ</p><textarea id="x">${esc(text)}</textarea>
+ <div class="row"><button class="go" onclick="save()">حفظ الأسئلة</button><button onclick="home()">رجوع</button></div><p id="m"></p>`;
+}
+function save(){
+ const v=document.getElementById('x').value,m=document.getElementById('m');
+ const lines=v.split('\n').filter(l=>l.trim()).length;
+ if(!lines||parse(v).length!==lines){m.textContent='تأكد أن كل سطر فيه 5 أجزاء يفصل بينها الرمز |';return}
+ text=v;try{localStorage.setItem('qz',v);home()}catch(e){m.textContent='تعذر الحفظ على هذا الجهاز. انسخ الأسئلة واحتفظ بها.'}
+}
+home();
+</script>
+</body>
+</html>
